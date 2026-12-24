@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delper Business Process Playbook</title>
+<meta name="claude:search" content="Delper business process playbook: onboarding, document gate, procurement, trade finance LC, customs and freight, repacking and delivery, payments and settlement, AI governance, incident escalation, KPIs, roles.">
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#1d2330;--muted:#5b6372;--accent:#1f4e79;--border:#d9dee7;--warn:#9a6700}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.5;font-size:14px}
+header{background:var(--accent);color:#fff;padding:22px 16px}
+header h1{margin:0 0 4px;font-size:1.4rem}
+header p{margin:0;opacity:.92;font-size:.9rem}
+main{max-width:960px;margin:0 auto;padding:12px 16px 30px}
+section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin:14px 0}
+h2{margin:0 0 8px;color:var(--accent);font-size:1.15rem}
+h3{margin:12px 0 5px;font-size:.98rem;color:var(--accent)}
+p{margin:6px 0} ul,ol{margin:6px 0 6px 20px;padding:0} li{margin:3px 0}
+.note{color:var(--muted);font-size:.84rem}
+.warn{border-left:4px solid var(--warn);padding:7px 11px;background:var(--bg);border-radius:6px;margin:8px 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem;margin:6px 0}
+th,td{border:1px solid var(--border);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:var(--accent);color:#fff}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Delper Business Process Playbook</h1>
+  <p>How Delper (Delivery Personnel) runs its operations day to day: onboarding, document checks, trade finance, customs, delivery, settlement, AI governance and escalation.</p>
+</header>
+<main>
+
+<section>
+  <h2>1. Purpose and how to use this playbook</h2>
+  <p>This playbook sets out the operating processes for Delper's commerce, logistics and trade-finance activity. Each process lists its steps, the owner of each step, the control that applies, and the output. It describes how work is meant to run; it does not change the financial model.</p>
+  <ul>
+    <li>Finance is not covered by AI decisions. Payment releases, ledger postings and treasury authority are human-approved.</li>
+    <li>The hardware master kill switch is outside the scope of this playbook.</li>
+    <li>Thresholds marked "(source)" come from the executive summary. Items marked "(to confirm)" are open.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>2. Roles</h2>
+  <div class="wrap"><table>
+    <tr><th>Role</th><th>Responsibility</th></tr>
+    <tr><td>Users (buyers, sellers, consumers)</td><td>Onboard with USD; buy DPR; submit documents; approve external messages.</td></tr>
+    <tr><td>Intake and Validation agents</td><td>Classify documents; check completeness against the route checklist; extract fields.</td></tr>
+    <tr><td>Notification agent</td><td>Holds incomplete packages; sends checklists and expiry reminders.</td></tr>
+    <tr><td>Quality lead and CCO</td><td>Sign off shipments with mismatches; clear customs holds.</td></tr>
+    <tr><td>Salesperson</td><td>Approves any external sales message before it is sent.</td></tr>
+    <tr><td>CTO</td><td>Approves gated promotion of any model or rule change; resumes systems after incidents, with SOC sign-off.</td></tr>
+    <tr><td>SOC</td><td>Monitors threat triggers; co-signs system resumption.</td></tr>
+    <tr><td>Finance and treasury</td><td>Approves payment releases, ledger postings and bond or facility payments.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>3. Onboarding users</h2>
+  <p>Users join because their currency is USD. They buy DPR with USD and transact on the platform.</p>
+  <ol>
+    <li><strong>Register and verify identity.</strong> Collect KYC and tax identifiers (Validation agent). Owner: Onboarding (A01, A02).</li>
+    <li><strong>Vet suppliers and business partners.</strong> Research registries, beneficial ownership and ISO 20400 criteria. A risk score of 70–89 is referred for review; 90 or above is held automatically. (source)</li>
+    <li><strong>Fund the wallet.</strong> USD arrives through Visa or Mastercard for users, or by LC for trade. Output: DPR bought at the current price.</li>
+    <li><strong>Activate the account.</strong> Access is granted only after steps 1 and 2 pass.</li>
+  </ol>
+  <p class="note">Open: the number of users onboarded per period is not yet set. It is needed to test the usage assumption.</p>
+</section>
+
+<section>
+  <h2>4. Document intake and the gated ingestion check</h2>
+  <p>No transaction reaches the ledger until its document package is complete.</p>
+  <ol>
+    <li><strong>Intake.</strong> The Intake agent receives each upload and classifies it (commercial invoice, packing list, bill of lading, certificate of origin, retail KYC).</li>
+    <li><strong>Completeness and schema gate.</strong> A deterministic rule engine checks the route, Incoterm or channel checklist: file presence, HS codes, weights, signatures and dates. The engine makes the pass or fail decision, not the AI.</li>
+    <li><strong>Incomplete package (Branch A).</strong> The submission is held in a pending staging queue with a time-to-live. The user receives a checklist of exactly what is missing, with a resume link.</li>
+    <li><strong>Complete package (Branch B).</strong> The transaction is committed to the immutable audit log and sent to the execution workflow.</li>
+    <li><strong>Expiry.</strong> The user sets the retention window at intake, within policy limits. Reminders go out at 50% of the window and 24 hours before expiry, each with an "Extend expiry" option. On expiry, staging files are purged and an EXPIRED_INCOMPLETE event is recorded.</li>
+  </ol>
+  <div class="wrap"><table>
+    <tr><th>Control</th><th>Standard</th></tr>
+    <tr><td>Staging purge</td><td>Automatic at expiry; no partial record reaches the audit log.</td></tr>
+    <tr><td>Audit log</td><td>Immutable; committed transactions only.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>5. Procurement and purchase-order financing</h2>
+  <ol>
+    <li><strong>Raise the purchase order</strong> against the verified buyer order and the Master LC.</li>
+    <li><strong>Fund procurement</strong> through PO financing or a raw-material escrow. Owner: Finance, with approval per the payment rules in section 9.</li>
+    <li><strong>Confirm supplier terms</strong> against the vetting result from section 3.</li>
+  </ol>
+  <p class="note">The working-capital gap between paying suppliers and the first LC drawdown is covered by a revolving back-to-back facility, secured on the transferred LC with Delper's banking partners. The facility terms are to be agreed with those banks. (to confirm)</p>
+</section>
+
+<section>
+  <h2>6. Trade finance and letters of credit</h2>
+  <ol>
+    <li><strong>Master LC.</strong> The downstream buyers open an irrevocable, transferable LC in favour of the primary buyer. It must allow partial shipments and transshipment.</li>
+    <li><strong>Transfer to Delper.</strong> The primary buyer transfers the LC, or assigns its proceeds, to Delper as second beneficiary.</li>
+    <li><strong>Milestone drawdowns.</strong> Delper draws each tranche on a verified milestone:
+      <ul>
+        <li>Manufacturing balance: third-party QA certificate.</li>
+        <li>Bulk shipment tranche: bill of lading and customs clearance certificate.</li>
+        <li>Final balance: aggregated customer proof-of-delivery manifests.</li>
+      </ul>
+    </li>
+    <li><strong>Denomination.</strong> Master LC in USD, with the MT700 fields set as follows: 32B USD amount; 41D Delper's nominated bank by negotiation in USD; 53A and 57A Delper's USD account; 71D all charges for the applicant's account.</li>
+  </ol>
+  <div class="warn"><strong>Draft contract clause (4.3):</strong> exclusive USD settlement, no conversion to local currency without Delper's written consent, and grossed-up payment so Delper receives 100% of each tranche. This is a draft for legal review, not an executed term.</div>
+  <p class="note">The regulatory references (UCP 600, RBI and FEMA, SWIFT fields, SOFR spreads) need confirmation by counsel and the banks.</p>
+</section>
+
+<section>
+  <h2>7. Freight, quality and customs</h2>
+  <ol>
+    <li><strong>Quality.</strong> A third-party inspection (SGS or Intertek) releases the manufacturing balance. Inspection discrepancies are reviewed by the Quality agent (A35).</li>
+    <li><strong>Customs documents.</strong> The Customs agent (A36) cross-checks HS codes, the bill of lading and inspection reports against export and import restrictions. Any mismatch blocks release until the Quality lead or CCO signs off.</li>
+    <li><strong>Dwell alerts.</strong> Logistics (A11) raises an alert on cargo dwell time, including 72-hour alerts, and routes it to a named owner.</li>
+    <li><strong>Clearance.</strong> The clearance certificate is presented under the LC to draw the bulk tranche.</li>
+  </ol>
+  <p class="note">The HS-code register size (334 codes) and the dwell threshold are from the source and are to confirm against live data.</p>
+</section>
+
+<section>
+  <h2>8. Repacking, last-mile delivery and returns</h2>
+  <ol>
+    <li><strong>Repack</strong> to the buyer's specification, logged in the repack record.</li>
+    <li><strong>Deliver</strong> to end customers. Each delivery produces a proof of delivery (POD).</li>
+    <li><strong>Batch manifests.</strong> The platform aggregates individual PODs into batch manifests, verified before they are presented to the negotiating bank.</li>
+    <li><strong>Returns.</strong> Returns are handled by the local importer, who carries the returns risk. Delper is a service provider and does not hold a returns reserve or absorb returns costs. The importer's return terms apply to end customers.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>9. Payments, settlement and fees</h2>
+  <div class="wrap"><table>
+    <tr><th>Flow</th><th>Currency</th><th>Rule</th></tr>
+    <tr><td>Inflows (users and trade)</td><td>USD</td><td>Visa, Mastercard and LC into the liquid pool.</td></tr>
+    <tr><td>Platform fees (bulk advance fee, retail take, usage fees)</td><td>USD</td><td>Paid by users; go into the pool.</td></tr>
+    <tr><td>Coupons and principal (bonds)</td><td>USD</td><td>Paid from the pool, approved by Finance.</td></tr>
+    <tr><td>Tax, operating cost</td><td>USD</td><td>Paid from the pool. The 17% income tax is the only statutory payment; no new taxes are modelled.</td></tr>
+    <tr><td>Capex and facility interest and principal</td><td>DPR</td><td>Paid in DPR.</td></tr>
+    <tr><td>Bond and facility proceeds</td><td>USD</td><td>Buy DPR into the pool.</td></tr>
+  </table></div>
+  <p>Payment releases, ledger postings and treasury authority are approved by Finance and are excluded from AI decision-making.</p>
+</section>
+
+<section>
+  <h2>10. AI governance and change control</h2>
+  <ol>
+    <li><strong>Separate research from execution.</strong> Research models analyse audit logs offline and propose changes. They have no write access to production.</li>
+    <li><strong>Fail-closed gate.</strong> Every operational output (supplier activation, sales message, customs document, shipment acceptance) is checked. If a check fails or the confidence is uncertain, the action is blocked and routed to a named owner.</li>
+    <li><strong>Test before release.</strong> Red-team the change for prompt-injection resistance and drift, then run it for 60 days in shadow mode alongside live traffic.</li>
+    <li><strong>Promote.</strong> The CTO signs off the change once shadow mode shows lower false holds and no escaped errors.</li>
+    <li><strong>Sales messages.</strong> Salesperson approval is required before any external message is sent. Deterministic filters enforce data-protection opt-outs.</li>
+  </ol>
+  <p class="note">The 60-day shadow period and the 20 ms policy-check time are from the source and need confirming with the platform team.</p>
+</section>
+
+<section>
+  <h2>11. Incidents and escalation</h2>
+  <ol>
+    <li><strong>Detect.</strong> Threat triggers T1–T6 raise an automatic alert.</li>
+    <li><strong>Contain.</strong> Self-quarantine within 3 seconds on a trigger, for the affected system.</li>
+    <li><strong>Escalate.</strong> The incident goes to the named owner and the SOC.</li>
+    <li><strong>Resume.</strong> Dual CTO and SOC sign-off is needed before the system is restored.</li>
+  </ol>
+  <p class="note">The 3-second containment and the T1–T6 definitions are from the source and need confirming against the security design.</p>
+</section>
+
+<section>
+  <h2>12. Key measures to track</h2>
+  <div class="wrap"><table>
+    <tr><th>Process</th><th>Measure</th></tr>
+    <tr><td>Procurement</td><td>SKUs sourced; supplier countries; landed-cost savings.</td></tr>
+    <tr><td>Trade finance</td><td>Total LC value; issuing banks; turnaround time per tranche.</td></tr>
+    <tr><td>Freight and customs</td><td>Shipment volume (containers or CBM); clearance time; demurrage incidents.</td></tr>
+    <tr><td>Gated ingestion</td><td>Share of packages complete at first submission; expiries; reminder response rate.</td></tr>
+    <tr><td>Payments</td><td>USD inflows by channel; settlement time; fee take-rate per shipment.</td></tr>
+    <tr><td>Governance</td><td>False-hold rate; escaped errors in shadow mode; time to CTO sign-off.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>13. Open items</h2>
+  <ul>
+    <li>Number of users onboarded per period, which the usage assumption depends on.</li>
+    <li>Facility terms for the revolving back-to-back credit line.</li>
+    <li>Confirmation in the service agreement that returns sit with the local importer.</li>
+    <li>Counsel and bank review of the LC and USD clauses, and the regulatory references.</li>
+    <li>Confirmation of agent identifiers, the HS-code count, thresholds and the security design, all taken from the source material.</li>
+  </ul>
+</section>
+
+</main>
+<footer>Delper Business Process Playbook. Process description; it does not change the financial model.</footer>
+</body>
+</html>
